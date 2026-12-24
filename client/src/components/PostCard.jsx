@@ -1,0 +1,24 @@
+import React from "react";
+import { Link } from "react-router-dom";
+
+export default function PostCard({ post }) {
+  const author = post.author?.name || "XBlog author";
+  return (
+    <article className="post-card">
+      <Link to={`/posts/${post._id}`} className="card-cover">
+        {post.image ? <img src={post.image} alt="" /> : <div className="cover-placeholder"><span>✳</span></div>}
+      </Link>
+      <div className="card-body">
+        <div className="tag-row">{post.tags?.slice(0, 2).map(tag => <span className="tag" key={tag}>{tag}</span>)}</div>
+        <h2><Link to={`/posts/${post._id}`}>{post.title}</Link></h2>
+        <p>{post.content}</p>
+        <div className="card-meta">
+          <span className="author-avatar">{post.author?.avatar ? <img src={post.author.avatar} alt="" /> : author[0]?.toUpperCase()}</span>
+          <span>{author}</span>
+          <span className="meta-spacer" />
+          <span>♥ {post.likes?.length || 0}</span>
+        </div>
+      </div>
+    </article>
+  );
+}

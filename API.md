@@ -1,0 +1,50 @@
+# XBlog API contract
+
+Base URL: `http://localhost:5000/api`. Protected routes require `Authorization: Bearer <JWT>`. JSON errors use `{ "message": "..." }`. Request and response property names and response wrapping follow the assignment API documentation.
+
+## Authentication
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| POST | `/auth/register` | No | `{ "name", "email", "password", "avatar" }` | `201 { "user": { "id", "name", "email", "avatar", "role" }, "token" }` |
+| POST | `/auth/login` | No | `{ "email", "password" }` | `{ "user": { "id", "name", "email", "avatar", "role" }, "token" }` |
+| POST | `/auth/google-login` | No | `{ "name", "email", "avatar", "role" }` | `{ "user": { "_id", "name", "email", "avatar", "role" }, "token" }` |
+| GET | `/auth/me` | User | — | `{ "user": { "id", "name", "email", "avatar", "role" } }` |
+
+Password accounts are hashed before storage. New password accounts receive the `user` role. The Google flow signs in with Firebase in the client and exchanges the profile with `/auth/google-login`; clients cannot grant themselves an admin role. Verified Firebase token exchange is also supported at `POST /auth/google` with `{ "idToken" }`.
+
+## Posts
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| POST | `/posts` | User | `{ "title", "content", "tags", "image" }` | `201` post document |
+| GET | `/posts/:post_id` | Optional | — | post document with populated author, comments, `totalLikes`, and `likedByCurrentUser` |
+| POST | `/posts/:post_id` | Owner or admin | any fields to update | updated post document |
+| GET | `/posts` | Optional | Optional `q`, `tag` query parameters | array of post documents |
+| DELETE | `/posts/:post_id` | Owner or admin | — | `{ "message": "Post deleted successfully" }` |
+| POST | `/posts/:post_id/like` | User | — | `{ "message": "Post liked" or "Post unliked", "totalLikes" }` |
+
+The post owner and admin can update or delete posts. Search matches title/content; tag filtering matches an exact normalized tag. Posts include their comment list. `/posts/:post_id` and list entries include author `{ "_id", "name", "email" }`; likes are populated user IDs. Post creation/update returns a document with the author ID.
+
+## Users
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| GET | `/users/:user_id` | No | — | `{ "_id", "name", "email", "avatar", "postCount" }` |
+| GET | `/users/me` | User | — | `{ "_id", "name", "email", "avatar", "postCount" }` |
+| PUT | `/users/me` | User | Any of `{ "name", "avatar" }` | `{ "_id", "name", "email", "avatar" }` |
+| GET | `/users/me/posts` | User | — | array of authored posts with `comments` and `commentCount` |
+
+## Comments
+
+| Method | Path | Auth | Request | Response |
+|---|---|---|---|---|
+| POST | `/posts/:post_id/comments` | User | `{ "text" }` | `201` comment document |
+| GET | `/posts/:post_id/comments` | No | — | array of comments with populated author |
+| DELETE | `/comments/:comment_id` | Author or admin | — | `{ "message": "Comment deleted successfully" }` |
+
+## Uploads and administration
+
+`POST /uploads` accepts an authenticated multipart image field named `image` (maximum 5 MB) and returns `{ "url" }`. Cloudinary credentials are configured with `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`.
+
+Admin-only routes are `GET /admin/dashboard` (`{ "users", "posts" }`) and `GET /admin/posts` (`{ "posts" }`). Administrators can use the documented post deletion route for any post. Admin role assignment is server-controlled; `ADMIN_EMAILS` can provision verified Google users.
