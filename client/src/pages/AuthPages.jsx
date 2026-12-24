@@ -1,40 +1,102 @@
 import React from "react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { initializeApp, getApps } from "firebase/app";
-import { getAuth, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import {
+  getAuth,
+  getRedirectResult,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect
+} from "firebase/auth";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { DEFAULT_AVATAR_URL } from "../utils/constants";
 
 let firebaseApp;
-async function googleSignIn() {
-  const config = {
-    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-    appId: import.meta.env.VITE_FIREBASE_APP_ID
-  };
-  if (Object.values(config).some(value => !value)) throw new Error("Google sign-in is not configured");
-  firebaseApp ||= getApps()[0] || initializeApp(config);
-  const result = await signInWithPopup(getAuth(firebaseApp), new GoogleAuthProvider());
+let redirectResultPromise;
+let redirectResultHandled = false;
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID
+};
+
+function getFirebaseAuth() {
+  if (Object.values(firebaseConfig).some(value => !value)) {
+    throw new Error("Google sign-in is not configured");
+  }
+  firebaseApp ||= getApps()[0] || initializeApp(firebaseConfig);
+  return getAuth(firebaseApp);
+}
+
+function googleProfile(user) {
   return {
-    name: result.user.displayName || result.user.email?.split("@")[0] || "",
-    email: result.user.email || "",
-    avatar: result.user.photoURL || ""
+    name: user.displayName || user.email?.split("@")[0] || "",
+    email: user.email || "",
+    avatar: user.photoURL || ""
   };
 }
 
+async function googleSignIn() {
+  const auth = getFirebaseAuth();
+  const provider = new GoogleAuthProvider();
+  try {
+    const result = await signInWithPopup(auth, provider);
+    return googleProfile(result.user);
+  } catch (reason) {
+    if (reason.code !== "auth/popup-blocked") throw reason;
+    await signInWithRedirect(auth, provider);
+    return null;
+  }
+}
+
+function getGoogleRedirectResult() {
+  redirectResultPromise ||= getRedirectResult(getFirebaseAuth());
+  return redirectResultPromise;
+}
+
+function hasFirebaseConfig() {
+  return Object.values(firebaseConfig).every(Boolean);
+}
+
+/* The redirect result is processed on the auth page after Firebase returns. */
 export function AuthPage({ signup = false }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const { acceptSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const finish = async credentials => {
+  const destination = location.state?.from?.pathname || "/dashboard";
+  const finish = useCallback(async credentials => {
     await acceptSession(credentials);
-    navigate(location.state?.from?.pathname || "/dashboard", { replace: true });
-  };
+    navigate(destination, { replace: true });
+  }, [acceptSession, destination, navigate]);
+
+  useEffect(() => {
+    if (!hasFirebaseConfig() || redirectResultHandled) return undefined;
+    let active = true;
+    getGoogleRedirectResult()
+      .then(async result => {
+        if (!result || !active || redirectResultHandled) return;
+        redirectResultHandled = true;
+        setBusy(true);
+        const credentials = await api("/auth/google-login", {
+          method: "POST",
+          body: googleProfile(result.user)
+        });
+        if (active) await finish(credentials);
+      })
+      .catch(reason => {
+        if (active) setError(reason.message);
+      })
+      .finally(() => {
+        if (active) setBusy(false);
+      });
+    return () => { active = false; };
+  }, [finish]);
+
   async function submit(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -46,15 +108,19 @@ export function AuthPage({ signup = false }) {
     } catch (reason) { setError(reason.message); }
     finally { setBusy(false); }
   }
+
   async function google() {
     setBusy(true);
     setError("");
     try {
       const profile = await googleSignIn();
-      await finish(await api("/auth/google-login", { method: "POST", body: profile }));
+      if (profile) {
+        await finish(await api("/auth/google-login", { method: "POST", body: profile }));
+      }
     } catch (reason) { setError(reason.message); }
     finally { setBusy(false); }
   }
+
   return (
     <main className="auth-page">
       <section className="auth-intro">
