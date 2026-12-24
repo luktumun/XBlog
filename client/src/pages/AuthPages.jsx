@@ -1,6 +1,8 @@
 import React from "react";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { initializeApp, getApps } from "firebase/app";
+import { getAuth, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { DEFAULT_AVATAR_URL } from "../utils/constants";
@@ -14,8 +16,6 @@ async function googleSignIn() {
     appId: import.meta.env.VITE_FIREBASE_APP_ID
   };
   if (Object.values(config).some(value => !value)) throw new Error("Google sign-in is not configured");
-  const { initializeApp, getApps } = await import("firebase/app");
-  const { getAuth, GoogleAuthProvider, signInWithPopup } = await import("firebase/auth");
   firebaseApp ||= getApps()[0] || initializeApp(config);
   const result = await signInWithPopup(getAuth(firebaseApp), new GoogleAuthProvider());
   return {
