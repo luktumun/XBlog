@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
-export default function PostCard({ post }) {
+export default function PostCard({ post, editUrl }) {
   const author = post.author?.name || "XBlog author";
   return (
     <article className="post-card">
@@ -13,6 +13,7 @@ export default function PostCard({ post }) {
         <h2><Link to={`/posts/${post._id}`}>{post.title}</Link></h2>
         <p>{post.content}</p>
         <Link className="text-button" to={`/posts/${post._id}`}>View</Link>
+        {editUrl && <Link className="text-button" to={editUrl}>Edit</Link>}
         <div className="card-meta">
           <span className="author-avatar">{post.author?.avatar ? <img src={post.author.avatar} alt="" /> : author[0]?.toUpperCase()}</span>
           <span>{author}</span>
