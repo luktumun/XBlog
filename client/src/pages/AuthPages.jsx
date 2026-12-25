@@ -72,8 +72,9 @@ export function GoogleRedirectHandler() {
     if (!hasFirebaseConfig() || redirectResultHandled) return undefined;
     let active = true;
     const auth = getFirebaseAuth();
-    Promise.all([getGoogleRedirectResult(), auth.authStateReady()])
-      .then(async ([result]) => {
+    auth.authStateReady()
+      .then(() => getGoogleRedirectResult())
+      .then(async result => {
         const redirectPending = sessionStorage.getItem(googleRedirectPendingKey) === "true";
         const firebaseUser = result?.user || (redirectPending ? auth.currentUser : null);
         if (!active || redirectResultHandled) return;
