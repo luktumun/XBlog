@@ -108,6 +108,7 @@ async function updatePost(req, res, next) {
 }
 
 router.post("/:id", authenticate, updatePost);
+router.put("/:id", authenticate, updatePost);
 router.patch("/:id", authenticate, updatePost);
 
 router.delete("/:id", authenticate, async (req, res, next) => {

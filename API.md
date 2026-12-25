@@ -2,6 +2,8 @@
 
 Base URL: `http://localhost:5000/api`. Protected routes require `Authorization: Bearer <JWT>`. JSON errors use `{ "message": "..." }`. Request and response property names and response wrapping follow the assignment API documentation.
 
+For the deployed app, configure `VITE_API_URL=https://xblog-om68.onrender.com/api` in the Vercel client project, and `CLIENT_URL=https://x-blog-six.vercel.app` plus a non-empty, randomly generated `JWT_SECRET` in the Render API service. `JWT_SECRET` must remain a deployment secret and must not be committed. Redeploy the client after changing `VITE_API_URL`; it is read at build time.
+
 ## Authentication
 
 | Method | Path | Auth | Request | Response |
@@ -20,6 +22,7 @@ Password accounts are hashed before storage. New password accounts receive the `
 | POST | `/posts` | User | `{ "title", "content", "tags", "image" }` | `201` post document |
 | GET | `/posts/:post_id` | Optional | — | post document with populated author, comments, `totalLikes`, and `likedByCurrentUser` |
 | POST | `/posts/:post_id` | Owner or admin | any fields to update | updated post document |
+| PUT | `/posts/:post_id` | Owner or admin | any fields to update | updated post document |
 | GET | `/posts` | Optional | Optional `q`, `tag` query parameters | array of post documents |
 | DELETE | `/posts/:post_id` | Owner or admin | — | `{ "message": "Post deleted successfully" }` |
 | POST | `/posts/:post_id/like` | User | — | `{ "message": "Post liked" or "Post unliked", "totalLikes" }` |
