@@ -1,6 +1,6 @@
 import React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { initializeApp, getApps } from "firebase/app";
 import {
   getAuth,
@@ -61,14 +61,12 @@ function hasFirebaseConfig() {
 export function AuthPage({ signup = false }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const { acceptSession } = useAuth();
+  const { acceptSession, user } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const destination = location.state?.from?.pathname || "/dashboard";
   const finish = useCallback(async credentials => {
     await acceptSession(credentials);
-    navigate(destination, { replace: true });
-  }, [acceptSession, destination, navigate]);
+    navigate("/dashboard", { replace: true });
+  }, [acceptSession, navigate]);
 
   useEffect(() => {
     if (!hasFirebaseConfig() || redirectResultHandled) return undefined;
@@ -114,6 +112,8 @@ export function AuthPage({ signup = false }) {
     } catch (reason) { setError(reason.message); }
     finally { setBusy(false); }
   }
+
+  if (user) return <Navigate to="/dashboard" replace />;
 
   return (
     <main className="auth-page">
