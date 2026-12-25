@@ -21,7 +21,7 @@ export default function Navbar() {
             <button type="button" className="text-button" onClick={logout}>Log out</button>
           </> : <>
             <Link className="text-button" to="/login">Log in</Link>
-            <Link className="button button-small" to="/signup">Get started</Link>
+            <Link className="button button-small" to="/signup">Signup</Link>
           </>}
         </div>
       </div>
