@@ -38,7 +38,7 @@ export default function Home() {
           <div><span className="eyebrow">The latest</span><h2>Explore Posts</h2></div>
           <form className="search-form" onSubmit={search}>
             <input name="q" aria-label="Search by keyword" placeholder="Search by keyword..." value={query} onChange={event => setQuery(event.target.value)} />
-            <input name="tag" aria-label="Filter by category" placeholder="Filter by category..." value={tag} onChange={event => setTag(event.target.value)} />
+            <input name="tag" aria-label="Filter by tags" placeholder="Filter by tags (comma-separated)" value={tag} onChange={event => setTag(event.target.value)} />
             <button type="submit" className="button button-small">Search</button>
           </form>
         </div>

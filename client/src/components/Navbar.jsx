@@ -13,6 +13,8 @@ export default function Navbar() {
           {user && <NavLink to="/dashboard">Dashboard</NavLink>}
           {user && <NavLink to="/profile">Profile</NavLink>}
           {user?.role === "admin" && <NavLink to="/admin">Admin</NavLink>}
+          {!user && <NavLink to="/login">Login</NavLink>}
+          {!user && <NavLink to="/signup">Signup</NavLink>}
         </nav>
         <div className="nav-actions">
           {user ? <>
@@ -20,10 +22,7 @@ export default function Navbar() {
               {user.avatar ? <img src={user.avatar} alt="" /> : <span>{user.name?.[0]?.toUpperCase()}</span>}
             </Link>
             <button type="button" className="text-button" onClick={logout}>Logout</button>
-          </> : <>
-            <Link className="text-button" to="/login">Login</Link>
-            <Link className="button button-small" to="/signup">Signup</Link>
-          </>}
+          </> : null}
         </div>
       </div>
     </header>

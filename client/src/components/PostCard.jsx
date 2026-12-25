@@ -12,6 +12,7 @@ export default function PostCard({ post }) {
         <div className="tag-row">{post.tags?.slice(0, 2).map(tag => <span className="tag" key={tag}>{tag}</span>)}</div>
         <h2><Link to={`/posts/${post._id}`}>{post.title}</Link></h2>
         <p>{post.content}</p>
+        <Link className="text-button" to={`/posts/${post._id}`}>View</Link>
         <div className="card-meta">
           <span className="author-avatar">{post.author?.avatar ? <img src={post.author.avatar} alt="" /> : author[0]?.toUpperCase()}</span>
           <span>{author}</span>
