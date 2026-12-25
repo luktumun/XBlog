@@ -15,6 +15,7 @@ import { useAuth } from "../context/AuthContext";
 let firebaseApp;
 let redirectResultPromise;
 let redirectResultHandled = false;
+const googleRedirectPendingKey = "xblog-google-redirect-pending";
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -42,7 +43,13 @@ async function googleSignIn(auth) {
     return result.user;
   } catch (reason) {
     if (reason.code !== "auth/popup-blocked") throw reason;
-    await signInWithRedirect(auth, provider);
+    sessionStorage.setItem(googleRedirectPendingKey, "true");
+    try {
+      await signInWithRedirect(auth, provider);
+    } catch (redirectError) {
+      sessionStorage.removeItem(googleRedirectPendingKey);
+      throw redirectError;
+    }
     return null;
   }
 }
@@ -70,13 +77,25 @@ export function AuthPage({ signup = false }) {
   useEffect(() => {
     if (!hasFirebaseConfig() || redirectResultHandled) return undefined;
     let active = true;
-    getGoogleRedirectResult()
-      .then(async result => {
-        if (!result || !active || redirectResultHandled) return;
+    const auth = getFirebaseAuth();
+    Promise.all([getGoogleRedirectResult(), auth.authStateReady()])
+      .then(async ([result]) => {
+        const redirectPending = sessionStorage.getItem(googleRedirectPendingKey) === "true";
+        const firebaseUser = result?.user || (redirectPending ? auth.currentUser : null);
+        if (!firebaseUser || !active || redirectResultHandled) {
+          if (redirectPending && !firebaseUser) sessionStorage.removeItem(googleRedirectPendingKey);
+          return;
+        }
         redirectResultHandled = true;
         setBusy(true);
-        const credentials = await exchangeGoogleUser(result.user);
-        if (active) await finish(credentials);
+        try {
+          const credentials = await exchangeGoogleUser(firebaseUser);
+          sessionStorage.removeItem(googleRedirectPendingKey);
+          if (active) await finish(credentials);
+        } catch (reason) {
+          redirectResultHandled = false;
+          throw reason;
+        }
       })
       .catch(reason => {
         if (active) setError(reason.message);
