@@ -18,7 +18,16 @@ router.get("/me", authenticate, async (req, res, next) => {
 
 router.put("/me", authenticate, async (req, res, next) => {
   try {
-    const { name, avatar, bio } = req.body;
+    const { name, avatar, bio } = req.body || {};
+    if (name !== undefined && (typeof name !== "string" || !name.trim())) {
+      return res.status(400).json({ message: "Name must be a non-empty string" });
+    }
+    if (avatar !== undefined && typeof avatar !== "string") {
+      return res.status(400).json({ message: "Avatar must be a URL string" });
+    }
+    if (bio !== undefined && typeof bio !== "string") {
+      return res.status(400).json({ message: "Bio must be a string" });
+    }
     if (name !== undefined) req.user.name = name.trim();
     if (avatar !== undefined) req.user.avatar = avatar;
     if (bio !== undefined) req.user.bio = bio;

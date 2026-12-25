@@ -15,7 +15,7 @@ router.get("/dashboard", async (req, res, next) => {
 
 router.get("/posts", async (req, res, next) => {
   try {
-    const posts = await Post.find().populate("author", "name email avatar").sort({ createdAt: -1 });
+    const posts = await Post.find().populate("author", "name email avatar").populate("likes", "_id").sort({ createdAt: -1 });
     res.json({ posts });
   } catch (error) { next(error); }
 });

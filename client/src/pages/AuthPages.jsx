@@ -31,20 +31,16 @@ function getFirebaseAuth() {
   return getAuth(firebaseApp);
 }
 
-function googleProfile(user) {
-  return {
-    name: user.displayName || user.email?.split("@")[0] || "",
-    email: user.email || "",
-    avatar: user.photoURL || ""
-  };
+async function exchangeGoogleUser(user) {
+  const idToken = await user.getIdToken();
+  return api("/auth/google", { method: "POST", body: { idToken } });
 }
 
-async function googleSignIn() {
-  const auth = getFirebaseAuth();
+async function googleSignIn(auth) {
   const provider = new GoogleAuthProvider();
   try {
     const result = await signInWithPopup(auth, provider);
-    return googleProfile(result.user);
+    return result.user;
   } catch (reason) {
     if (reason.code !== "auth/popup-blocked") throw reason;
     await signInWithRedirect(auth, provider);
@@ -82,10 +78,7 @@ export function AuthPage({ signup = false }) {
         if (!result || !active || redirectResultHandled) return;
         redirectResultHandled = true;
         setBusy(true);
-        const credentials = await api("/auth/google-login", {
-          method: "POST",
-          body: googleProfile(result.user)
-        });
+        const credentials = await exchangeGoogleUser(result.user);
         if (active) await finish(credentials);
       })
       .catch(reason => {
@@ -113,9 +106,10 @@ export function AuthPage({ signup = false }) {
     setBusy(true);
     setError("");
     try {
-      const profile = await googleSignIn();
-      if (profile) {
-        await finish(await api("/auth/google-login", { method: "POST", body: profile }));
+      const auth = getFirebaseAuth();
+      const user = await googleSignIn(auth);
+      if (user) {
+        await finish(await exchangeGoogleUser(user));
       }
     } catch (reason) { setError(reason.message); }
     finally { setBusy(false); }

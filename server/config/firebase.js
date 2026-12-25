@@ -1,12 +1,35 @@
-import admin from "firebase-admin";
+import { cert, initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { readFileSync } from "node:fs";
+import { isAbsolute, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 let firebaseAuth;
-const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
+const serviceAccountValue = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
 
-if (serviceAccount) {
-  const credentials = JSON.parse(serviceAccount);
-  admin.initializeApp({ credential: admin.credential.cert(credentials) });
-  firebaseAuth = admin.auth();
+if (serviceAccountValue) {
+  let credentials;
+  try {
+    credentials = JSON.parse(serviceAccountValue);
+  } catch {
+    const serverDirectory = fileURLToPath(new URL("../", import.meta.url));
+    const credentialPaths = isAbsolute(serviceAccountValue)
+      ? [serviceAccountValue]
+      : [resolve(process.cwd(), serviceAccountValue), resolve(serverDirectory, serviceAccountValue)];
+    for (const credentialPath of credentialPaths) {
+      try {
+        credentials = JSON.parse(readFileSync(credentialPath, "utf8"));
+        break;
+      } catch {
+        // Try the next supported base directory.
+      }
+    }
+    if (!credentials) {
+      throw new Error("FIREBASE_SERVICE_ACCOUNT must contain valid JSON credentials or point to a readable service-account JSON file");
+    }
+  }
+  initializeApp({ credential: cert(credentials) });
+  firebaseAuth = getAuth();
 }
 
 export async function verifyFirebaseToken(token) {

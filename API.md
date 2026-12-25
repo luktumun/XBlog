@@ -8,10 +8,10 @@ Base URL: `http://localhost:5000/api`. Protected routes require `Authorization: 
 |---|---|---|---|---|
 | POST | `/auth/register` | No | `{ "name", "email", "password", "avatar" }` | `201 { "user": { "id", "name", "email", "avatar", "role" }, "token" }` |
 | POST | `/auth/login` | No | `{ "email", "password" }` | `{ "user": { "id", "name", "email", "avatar", "role" }, "token" }` |
-| POST | `/auth/google-login` | No | `{ "name", "email", "avatar", "role" }` | `{ "user": { "_id", "name", "email", "avatar", "role" }, "token" }` |
+| POST | `/auth/google` | No | `{ "idToken" }` | `{ "user": { "id", "name", "email", "avatar", "role" }, "token" }` |
 | GET | `/auth/me` | User | — | `{ "user": { "id", "name", "email", "avatar", "role" } }` |
 
-Password accounts are hashed before storage. New password accounts receive the `user` role. The Google flow signs in with Firebase in the client and exchanges the profile with `/auth/google-login`; clients cannot grant themselves an admin role. Verified Firebase token exchange is also supported at `POST /auth/google` with `{ "idToken" }`.
+Password accounts are hashed before storage. New password accounts receive the `user` role. Google sign-in exchanges the Firebase ID token with the server, which verifies the token and email before finding or creating an account. The legacy `/auth/google-login` path is retained as a secure alias and also requires `{ "idToken" }`; client-supplied profile fields and roles are never trusted. `ADMIN_EMAILS` can provision verified Google users as administrators.
 
 ## Posts
 
@@ -45,6 +45,6 @@ The post owner and admin can update or delete posts. Search matches title/conten
 
 ## Uploads and administration
 
-`POST /uploads` accepts an authenticated multipart image field named `image` (maximum 5 MB) and returns `{ "url" }`. Cloudinary credentials are configured with `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`.
+`POST /uploads` accepts an authenticated multipart image field named `image` (maximum 5 MB) and returns `{ "url" }`. Cloudinary credentials are configured with `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. Set `FIREBASE_SERVICE_ACCOUNT` to compact service-account JSON or its file path for verified Google sign-in.
 
 Admin-only routes are `GET /admin/dashboard` (`{ "users", "posts" }`) and `GET /admin/posts` (`{ "posts" }`). Administrators can use the documented post deletion route for any post. Admin role assignment is server-controlled; `ADMIN_EMAILS` can provision verified Google users.

@@ -9,14 +9,14 @@ router.get("/posts/:postId/comments", async (req, res, next) => {
   try {
     const post = await Post.findById(req.params.postId).select("_id");
     if (!post) return res.status(404).json({ message: "Post not found" });
-    const comments = await Comment.find({ post: post._id }).populate("author", "name email").sort({ createdAt: 1 });
+    const comments = await Comment.find({ post: post._id }).populate("author", "name email avatar").sort({ createdAt: 1 });
     res.json(comments);
   } catch (error) { next(error); }
 });
 
 router.post("/posts/:postId/comments", authenticate, async (req, res, next) => {
   try {
-    const text = req.body.text?.trim();
+    const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
     if (!text) return res.status(400).json({ message: "Comment text is required" });
     const post = await Post.findById(req.params.postId).select("_id");
     if (!post) return res.status(404).json({ message: "Post not found" });

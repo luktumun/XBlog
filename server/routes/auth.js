@@ -10,15 +10,25 @@ const adminEmails = () => (process.env.ADMIN_EMAILS || "").split(",").map(value 
 
 router.post("/register", async (req, res, next) => {
   try {
-    const { name, email, password } = req.body;
-    if (!name?.trim() || !email?.trim() || !password) return res.status(400).json({ message: "Name, email, and password are required" });
+    const { name, email, password, avatar } = req.body || {};
+    if (typeof name !== "string" || !name.trim() ||
+      typeof email !== "string" || !email.trim() ||
+      typeof password !== "string" || !password) {
+      return res.status(400).json({ message: "Name, email, and password are required" });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return res.status(400).json({ message: "A valid email address is required" });
+    }
+    if (avatar !== undefined && typeof avatar !== "string") {
+      return res.status(400).json({ message: "Avatar must be a URL string" });
+    }
     if (password.length < 8) return res.status(400).json({ message: "Password must be at least 8 characters" });
     const normalizedEmail = email.trim().toLowerCase();
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
       password: await bcrypt.hash(password, 12),
-      ...(req.body.avatar ? { avatar: req.body.avatar } : {})
+      ...(avatar ? { avatar } : {})
     });
     res.status(201).json({ user: publicUser(user), token: signToken(user) });
   } catch (error) { next(error); }
@@ -26,8 +36,11 @@ router.post("/register", async (req, res, next) => {
 
 router.post("/login", async (req, res, next) => {
   try {
-    const { email, password } = req.body;
-    const user = await User.findOne({ email: email?.trim().toLowerCase() }).select("+password");
+    const { email, password } = req.body || {};
+    if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select("+password");
     if (!user || !user.password || !await bcrypt.compare(password || "", user.password)) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
@@ -35,50 +48,34 @@ router.post("/login", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.post("/google", async (req, res, next) => {
+async function exchangeFirebaseToken(req, res, next) {
   try {
-    if (!req.body.idToken) return res.status(400).json({ message: "Firebase ID token is required" });
+    if (typeof req.body?.idToken !== "string" || !req.body.idToken) {
+      return res.status(400).json({ message: "Firebase ID token is required" });
+    }
     const identity = await verifyFirebaseToken(req.body.idToken);
     if (!identity.email) return res.status(400).json({ message: "Google account must provide an email address" });
     if (!identity.email_verified) return res.status(403).json({ message: "Verify your Google email address before signing in" });
     const email = identity.email.toLowerCase();
+    const isAdmin = adminEmails().includes(email);
+    const set = { name: identity.name || email.split("@")[0], googleId: identity.uid };
+    if (isAdmin) set.role = "admin";
+    const setOnInsert = { avatar: identity.picture || "" };
+    if (!isAdmin) setOnInsert.role = "user";
     const user = await User.findOneAndUpdate(
       { email },
       {
-        $set: { name: identity.name || email.split("@")[0], googleId: identity.uid },
-        $setOnInsert: { role: adminEmails().includes(email) ? "admin" : "user", avatar: identity.picture || "" }
+        $set: set,
+        $setOnInsert: setOnInsert
       },
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     res.json({ user: publicUser(user), token: signToken(user) });
   } catch (error) { next(error); }
-});
+}
 
-router.post("/google-login", async (req, res, next) => {
-  try {
-    const { name, email, avatar } = req.body;
-    if (!name?.trim() || !email?.trim()) {
-      return res.status(400).json({ message: "Name and email are required" });
-    }
-    const normalizedEmail = email.trim().toLowerCase();
-    const user = await User.findOneAndUpdate(
-      { email: normalizedEmail },
-      {
-        $setOnInsert: {
-          name: name.trim(),
-          email: normalizedEmail,
-          ...(avatar ? { avatar } : {}),
-          role: "user"
-        }
-      },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
-    );
-    res.json({
-      user: { _id: user._id, name: user.name, email: user.email, avatar: user.avatar, role: user.role },
-      token: signToken(user)
-    });
-  } catch (error) { next(error); }
-});
+router.post("/google", exchangeFirebaseToken);
+router.post("/google-login", exchangeFirebaseToken);
 
 router.get("/me", authenticate, (req, res) => res.json({ user: publicUser(req.user) }));
 
