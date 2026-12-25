@@ -11,7 +11,6 @@ import {
 } from "firebase/auth";
 import { api } from "../services/api";
 import { useAuth } from "../context/AuthContext";
-import { DEFAULT_AVATAR_URL } from "../utils/constants";
 
 let firebaseApp;
 let redirectResultPromise;
@@ -127,10 +126,9 @@ export function AuthPage({ signup = false }) {
         {signup && <><label htmlFor="name">Name</label><input id="name" name="name" autoComplete="name" required maxLength="80" /></>}
         <label htmlFor="email">Email</label>
         <input id="email" name="email" type="email" autoComplete="email" required />
-        {signup && <><label htmlFor="avatar">Avatar URL</label><input id="avatar" name="avatar" type="url" defaultValue={DEFAULT_AVATAR_URL} /></>}
         <label htmlFor="password">Password</label>
         <input id="password" name="password" type="password" autoComplete={signup ? "new-password" : "current-password"} minLength={signup ? 8 : undefined} required />
-        {error && <p className="form-error">{error}</p>}
+        {error && <p className="form-error" role="alert">{error}</p>}
         <button className="button full-width" type="submit" disabled={busy}>{busy ? "Please wait…" : signup ? "Create account" : "Log in"}</button>
         <div className="divider"><span>or</span></div>
         <button className="button button-outline full-width" type="button" onClick={google} disabled={busy}>Continue with Google</button>
