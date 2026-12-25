@@ -17,6 +17,7 @@ let redirectResultPromise;
 let redirectResultHandled = false;
 const googleRedirectPendingKey = "xblog-google-redirect-pending";
 const googleRedirectErrorKey = "xblog-google-redirect-error";
+const googleRedirectErrorMessage = "The Google sign-in popup was blocked, and the redirect returned no signed-in user. Allow pop-ups for this site and try again.";
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -81,10 +82,10 @@ export function GoogleRedirectHandler() {
         if (!firebaseUser) {
           if (redirectPending) {
             sessionStorage.removeItem(googleRedirectPendingKey);
-            sessionStorage.setItem(googleRedirectErrorKey, "Google sign-in did not complete. Please try again.");
+            sessionStorage.setItem(googleRedirectErrorKey, googleRedirectErrorMessage);
             navigate("/login", {
               replace: true,
-              state: { googleError: "Google sign-in did not complete. Please try again." }
+              state: { googleError: googleRedirectErrorMessage }
             });
           }
           return;
