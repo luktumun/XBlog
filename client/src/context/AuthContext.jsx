@@ -1,5 +1,5 @@
 import React from "react";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "../services/api";
 
 const AuthContext = createContext(null);
@@ -9,35 +9,47 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!localStorage.getItem("xblog-token")) {
+    const token = localStorage.getItem("xblog-token");
+    if (!token) {
       setLoading(false);
       return;
     }
+    let active = true;
     api("/auth/me")
-      .then(({ user: currentUser }) => setUser(currentUser))
-      .catch(() => localStorage.removeItem("xblog-token"))
-      .finally(() => setLoading(false));
+      .then(({ user: currentUser }) => {
+        if (active && localStorage.getItem("xblog-token") === token) setUser(currentUser);
+      })
+      .catch(() => {
+        if (active && localStorage.getItem("xblog-token") === token) localStorage.removeItem("xblog-token");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
   }, []);
 
+  const acceptSession = useCallback(async credentials => {
+    localStorage.setItem("xblog-token", credentials.token);
+    const currentUser = { ...credentials.user, id: credentials.user.id || credentials.user._id };
+    setUser(currentUser);
+    return currentUser;
+  }, []);
+  const refreshUser = useCallback(async () => {
+    const { user: currentUser } = await api("/auth/me");
+    setUser(currentUser);
+    return currentUser;
+  }, []);
+  const logout = useCallback(() => {
+    localStorage.removeItem("xblog-token");
+    setUser(null);
+  }, []);
   const value = useMemo(() => ({
     user,
     loading,
-    async acceptSession(credentials) {
-      localStorage.setItem("xblog-token", credentials.token);
-      const currentUser = { ...credentials.user, id: credentials.user.id || credentials.user._id };
-      setUser(currentUser);
-      return currentUser;
-    },
-    async refreshUser() {
-      const { user: currentUser } = await api("/auth/me");
-      setUser(currentUser);
-      return currentUser;
-    },
-    logout() {
-      localStorage.removeItem("xblog-token");
-      setUser(null);
-    }
-  }), [user, loading]);
+    acceptSession,
+    refreshUser,
+    logout
+  }), [user, loading, acceptSession, refreshUser, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
