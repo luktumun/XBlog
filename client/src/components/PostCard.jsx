@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
-export default function PostCard({ post, editUrl }) {
+export default function PostCard({ post, editUrl, onDelete }) {
   const author = post.author?.name || "XBlog author";
   return (
     <article className="post-card">
@@ -14,6 +14,7 @@ export default function PostCard({ post, editUrl }) {
         <p>{post.content}</p>
         <Link className="text-button" to={`/posts/${post._id}`}>View</Link>
         {editUrl && <Link className="text-button" to={editUrl}>Edit</Link>}
+        {onDelete && <button type="button" className="text-button danger-text" onClick={() => onDelete(post._id)}>Delete</button>}
         <div className="card-meta">
           <span className="author-avatar">{post.author?.avatar ? <img src={post.author.avatar} alt="" /> : author[0]?.toUpperCase()}</span>
           <span>{author}</span>
