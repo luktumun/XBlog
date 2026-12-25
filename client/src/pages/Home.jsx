@@ -35,10 +35,10 @@ export default function Home() {
       </section>
       <section className="feed-section">
         <div className="section-heading">
-          <div><span className="eyebrow">The latest</span><h2>Explore stories</h2></div>
+          <div><span className="eyebrow">The latest</span><h2>Explore Posts</h2></div>
           <form className="search-form" onSubmit={search}>
-            <input name="q" aria-label="Search stories" placeholder="Search stories…" value={query} onChange={event => setQuery(event.target.value)} />
-            <input name="tag" aria-label="Filter by tag" placeholder="Filter by tag" value={tag} onChange={event => setTag(event.target.value)} />
+            <input name="q" aria-label="Search by keyword" placeholder="Search by keyword..." value={query} onChange={event => setQuery(event.target.value)} />
+            <input name="tag" aria-label="Filter by category" placeholder="Filter by category..." value={tag} onChange={event => setTag(event.target.value)} />
             <button type="submit" className="button button-small">Search</button>
           </form>
         </div>

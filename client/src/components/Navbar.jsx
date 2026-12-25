@@ -7,10 +7,11 @@ export default function Navbar() {
   return (
     <header className="topbar">
       <div className="nav-wrap">
-        <Link className="brand" to="/">x<span>blog</span><i>.</i></Link>
         <nav aria-label="Main navigation">
-          <NavLink to="/">Explore</NavLink>
+          <Link className="brand" to="/">Blog App</Link>
+          <NavLink to="/">Home</NavLink>
           {user && <NavLink to="/dashboard">Dashboard</NavLink>}
+          {user && <NavLink to="/profile">Profile</NavLink>}
           {user?.role === "admin" && <NavLink to="/admin">Admin</NavLink>}
         </nav>
         <div className="nav-actions">

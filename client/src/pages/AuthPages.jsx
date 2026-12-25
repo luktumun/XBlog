@@ -131,7 +131,7 @@ export function AuthPage({ signup = false }) {
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="button full-width" type="submit" disabled={busy}>{busy ? "Please wait…" : signup ? "Create account" : "Log in"}</button>
         <div className="divider"><span>or</span></div>
-        <button className="button button-outline full-width" type="button" onClick={google} disabled={busy}>Continue with Google</button>
+        <button className="button button-outline full-width" type="button" onClick={google} disabled={busy}>{signup ? "Sign Up with Google" : "Login with Google"}</button>
         <p className="auth-switch">{signup ? "Already have an account?" : "New to XBlog?"} <Link to={signup ? "/login" : "/signup"}>{signup ? "Log in" : "Create an account"}</Link></p>
       </form>
     </main>

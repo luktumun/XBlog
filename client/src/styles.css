@@ -27,7 +27,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .brand { font: 700 27px "Playfair Display", serif; letter-spacing: -1.5px; }
 .brand span { color: var(--green); }
 .brand i { color: #c4754c; font-style: normal; }
-.nav-wrap nav { display: flex; gap: 34px; margin-left: 76px; color: #666b63; font-size: 13px; }
+.nav-wrap nav { display: flex; align-items: center; gap: 34px; margin-left: 0; color: #666b63; font-size: 13px; }
 .nav-wrap nav a:hover, .nav-wrap nav a.active { color: var(--green-dark); }
 .nav-actions { display: flex; align-items: center; gap: 20px; margin-left: auto; }
 .text-button { color: var(--ink); background: transparent; border: 0; cursor: pointer; font-size: 13px; padding: 8px; }
@@ -157,7 +157,7 @@ textarea { resize: vertical; min-height: 88px; line-height: 1.65; }
 
 @media (max-width: 760px) {
   .nav-wrap { width: calc(100% - 32px); }
-  .nav-wrap nav { margin-left: 35px; gap: 17px; }
+  .nav-wrap nav { margin-left: 0; gap: 17px; }
   .nav-actions { gap: 8px; }
   .hero-inner, .feed-section { width: calc(100% - 36px); }
   .hero-inner { padding: 72px 0; }
@@ -169,7 +169,7 @@ textarea { resize: vertical; min-height: 88px; line-height: 1.65; }
 @media (max-width: 540px) {
   .topbar { height: 65px; }
   .brand { font-size: 23px; }
-  .nav-wrap nav { margin-left: 23px; gap: 12px; font-size: 11px; }
+  .nav-wrap nav { margin-left: 0; gap: 12px; font-size: 11px; }
   .nav-actions .text-button { font-size: 11px; }
   .nav-actions .button { padding: 8px 10px; min-height: 34px; font-size: 10px; }
   .avatar-link { width: 30px; height: 30px; }

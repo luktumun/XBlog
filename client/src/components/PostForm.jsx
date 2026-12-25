@@ -46,7 +46,7 @@ export default function PostForm({ post, onSave }) {
       <label htmlFor="image">Or image URL</label>
       <input id="image" name="image" type="url" value={values.image} onChange={event => setValues({ ...values, image: event.target.value })} />
       {error && <p className="form-error">{error}</p>}
-      <button className="button" type="submit" disabled={busy}>{busy ? "Saving…" : post ? "Save changes" : "Publish story"}</button>
+      <button className="button" type="submit" disabled={busy}>{busy ? "Saving…" : post ? "Update Post" : "Create Post"}</button>
     </form>
   );
 }
