@@ -3,7 +3,7 @@ import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import RouteGuard from "./components/RouteGuard";
 import { AuthProvider } from "./context/AuthContext";
-import { AuthPage } from "./pages/AuthPages";
+import { AuthPage, GoogleRedirectHandler } from "./pages/AuthPages";
 import Admin from "./pages/Admin";
 import Dashboard from "./pages/Dashboard";
 import Home from "./pages/Home";
@@ -12,7 +12,7 @@ import { PostDetail, PostEditor } from "./pages/Posts";
 import "./styles.css";
 
 export default function App() {
-  return <AuthProvider><BrowserRouter><Navbar /><Routes>
+  return <AuthProvider><BrowserRouter><GoogleRedirectHandler /><Navbar /><Routes>
     <Route path="/" element={<Home />} />
     <Route path="/login" element={<AuthPage />} />
     <Route path="/signup" element={<AuthPage signup />} />

@@ -1,6 +1,6 @@
 import React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { initializeApp, getApps } from "firebase/app";
 import {
   getAuth,
@@ -63,16 +63,9 @@ function hasFirebaseConfig() {
   return Object.values(firebaseConfig).every(Boolean);
 }
 
-/* The redirect result is processed on the auth page after Firebase returns. */
-export function AuthPage({ signup = false }) {
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const { acceptSession, user } = useAuth();
+export function GoogleRedirectHandler() {
+  const { acceptSession } = useAuth();
   const navigate = useNavigate();
-  const finish = useCallback(async credentials => {
-    await acceptSession(credentials);
-    navigate("/dashboard", { replace: true });
-  }, [acceptSession, navigate]);
 
   useEffect(() => {
     if (!hasFirebaseConfig() || redirectResultHandled) return undefined;
@@ -87,24 +80,41 @@ export function AuthPage({ signup = false }) {
           return;
         }
         redirectResultHandled = true;
-        setBusy(true);
         try {
           const credentials = await exchangeGoogleUser(firebaseUser);
           sessionStorage.removeItem(googleRedirectPendingKey);
-          if (active) await finish(credentials);
+          if (active) {
+            await acceptSession(credentials);
+            navigate("/dashboard", { replace: true });
+          }
         } catch (reason) {
           redirectResultHandled = false;
           throw reason;
         }
       })
       .catch(reason => {
-        if (active) setError(reason.message);
-      })
-      .finally(() => {
-        if (active) setBusy(false);
+        if (active) navigate("/login", { replace: true, state: { googleError: reason.message } });
       });
     return () => { active = false; };
-  }, [finish]);
+  }, [acceptSession, navigate]);
+
+  return null;
+}
+
+export function AuthPage({ signup = false }) {
+  const location = useLocation();
+  const [error, setError] = useState(location.state?.googleError || "");
+  const [busy, setBusy] = useState(false);
+  const { acceptSession, user } = useAuth();
+  const navigate = useNavigate();
+  const finish = useCallback(async credentials => {
+    await acceptSession(credentials);
+    navigate("/dashboard", { replace: true });
+  }, [acceptSession, navigate]);
+
+  useEffect(() => {
+    if (location.state?.googleError) setError(location.state.googleError);
+  }, [location.state]);
 
   async function submit(event) {
     event.preventDefault();
