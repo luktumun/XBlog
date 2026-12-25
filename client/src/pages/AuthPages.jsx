@@ -18,9 +18,12 @@ let redirectResultHandled = false;
 const googleRedirectPendingKey = "xblog-google-redirect-pending";
 const googleRedirectErrorKey = "xblog-google-redirect-error";
 const googleRedirectErrorMessage = "The Google sign-in popup was blocked, and the redirect returned no signed-in user. Allow pop-ups for this site and try again.";
+const deployedAuthHost = "x-blog-six.vercel.app";
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  authDomain: window.location.hostname === deployedAuthHost
+    ? deployedAuthHost
+    : import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID
 };

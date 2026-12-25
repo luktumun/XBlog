@@ -4,6 +4,8 @@ Base URL: `http://localhost:5000/api`. Protected routes require `Authorization: 
 
 For the deployed app, configure `VITE_API_URL=https://xblog-om68.onrender.com/api` in the Vercel client project, and `CLIENT_URL=https://x-blog-six.vercel.app` plus a non-empty, randomly generated `JWT_SECRET` in the Render API service. `JWT_SECRET` must remain a deployment secret and must not be committed. Redeploy the client after changing `VITE_API_URL`; it is read at build time.
 
+For Google redirect sign-in on Vercel, `client/vercel.json` proxies Firebase's `/__/auth/*` helper requests to the Firebase project, and the client uses `x-blog-six.vercel.app` as its Firebase `authDomain` on that host. In Google Cloud, add `https://x-blog-six.vercel.app/__/auth/handler` to the OAuth client's authorized redirect URIs, and keep `x-blog-six.vercel.app` in Firebase Authentication's authorized domains. If the deployed hostname changes, update `deployedAuthHost` in `client/src/pages/AuthPages.jsx`, the Vercel rewrite destination as needed, and the OAuth redirect URI.
+
 ## Authentication
 
 | Method | Path | Auth | Request | Response |
