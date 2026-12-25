@@ -16,6 +16,7 @@ let firebaseApp;
 let redirectResultPromise;
 let redirectResultHandled = false;
 const googleRedirectPendingKey = "xblog-google-redirect-pending";
+const googleRedirectErrorKey = "xblog-google-redirect-error";
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -75,8 +76,16 @@ export function GoogleRedirectHandler() {
       .then(async ([result]) => {
         const redirectPending = sessionStorage.getItem(googleRedirectPendingKey) === "true";
         const firebaseUser = result?.user || (redirectPending ? auth.currentUser : null);
-        if (!firebaseUser || !active || redirectResultHandled) {
-          if (redirectPending && !firebaseUser) sessionStorage.removeItem(googleRedirectPendingKey);
+        if (!active || redirectResultHandled) return;
+        if (!firebaseUser) {
+          if (redirectPending) {
+            sessionStorage.removeItem(googleRedirectPendingKey);
+            sessionStorage.setItem(googleRedirectErrorKey, "Google sign-in did not complete. Please try again.");
+            navigate("/login", {
+              replace: true,
+              state: { googleError: "Google sign-in did not complete. Please try again." }
+            });
+          }
           return;
         }
         redirectResultHandled = true;
@@ -93,7 +102,12 @@ export function GoogleRedirectHandler() {
         }
       })
       .catch(reason => {
-        if (active) navigate("/login", { replace: true, state: { googleError: reason.message } });
+        if (active) {
+          const message = reason?.message || "Google sign-in failed. Please try again.";
+          sessionStorage.removeItem(googleRedirectPendingKey);
+          sessionStorage.setItem(googleRedirectErrorKey, message);
+          navigate("/login", { replace: true, state: { googleError: message } });
+        }
       });
     return () => { active = false; };
   }, [acceptSession, navigate]);
@@ -103,7 +117,9 @@ export function GoogleRedirectHandler() {
 
 export function AuthPage({ signup = false }) {
   const location = useLocation();
-  const [error, setError] = useState(location.state?.googleError || "");
+  const [error, setError] = useState(
+    location.state?.googleError || sessionStorage.getItem(googleRedirectErrorKey) || ""
+  );
   const [busy, setBusy] = useState(false);
   const { acceptSession, user } = useAuth();
   const navigate = useNavigate();
@@ -113,12 +129,18 @@ export function AuthPage({ signup = false }) {
   }, [acceptSession, navigate]);
 
   useEffect(() => {
-    if (location.state?.googleError) setError(location.state.googleError);
+    const savedError = sessionStorage.getItem(googleRedirectErrorKey);
+    const message = location.state?.googleError || savedError;
+    if (message) {
+      setError(message);
+      sessionStorage.removeItem(googleRedirectErrorKey);
+    }
   }, [location.state]);
 
   async function submit(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    sessionStorage.removeItem(googleRedirectErrorKey);
     setBusy(true);
     setError("");
     try {
@@ -129,6 +151,7 @@ export function AuthPage({ signup = false }) {
   }
 
   async function google() {
+    sessionStorage.removeItem(googleRedirectErrorKey);
     setBusy(true);
     setError("");
     try {
