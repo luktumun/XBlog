@@ -70,7 +70,7 @@ async function exchangeFirebaseToken(req, res, next) {
     if (useTestMock) set.role = "user";
     else if (isAdmin) set.role = "admin";
     const setOnInsert = { avatar: verifiedIdentity.picture || "" };
-    if (!isAdmin) setOnInsert.role = "user";
+    if (!isAdmin && !useTestMock) { setOnInsert.role = "user"; }
     const user = await User.findOneAndUpdate(
       { email },
       {
