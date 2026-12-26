@@ -17,6 +17,8 @@ For Google redirect sign-in on Vercel, `client/vercel.json` proxies Firebase's `
 
 Password accounts are hashed before storage. New password accounts receive the `user` role. Google sign-in exchanges the Firebase ID token with the server, which verifies the token and email before finding or creating an account. The legacy `/auth/google-login` path is retained as a secure alias and also requires `{ "idToken" }`; client-supplied profile fields and roles are never trusted. `ADMIN_EMAILS` can provision verified Google users as administrators.
 
+For isolated automated tests only, set `NODE_ENV=test` and `GOOGLE_AUTH_TEST_MOCK=true` to allow profile-only requests to the Google auth routes. This creates a `user` identity from the submitted test profile and must never be enabled in a deployed environment; production requests continue to require a verified Firebase ID token.
+
 ## Posts
 
 | Method | Path | Auth | Request | Response |

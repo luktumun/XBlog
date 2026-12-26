@@ -4,6 +4,7 @@ import User from "../models/User.js";
 import { verifyFirebaseToken } from "../config/firebase.js";
 import { authenticate } from "../middleware/auth.js";
 import { publicUser, signToken } from "../utils/auth.js";
+import { createGoogleAuthTestIdentity, isGoogleAuthTestMockEnabled } from "../utils/googleTestAuth.js";
 
 const router = Router();
 const adminEmails = () => (process.env.ADMIN_EMAILS || "").split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
@@ -50,17 +51,25 @@ router.post("/login", async (req, res, next) => {
 
 async function exchangeFirebaseToken(req, res, next) {
   try {
-    if (typeof req.body?.idToken !== "string" || !req.body.idToken) {
+    const useTestMock = isGoogleAuthTestMockEnabled() && !req.body?.idToken;
+    const identity = useTestMock
+      ? createGoogleAuthTestIdentity(req.body)
+      : null;
+    if (useTestMock && !identity) {
+      return res.status(400).json({ message: "Valid test user name, email, and avatar are required" });
+    }
+    if (!useTestMock && (typeof req.body?.idToken !== "string" || !req.body.idToken)) {
       return res.status(400).json({ message: "Firebase ID token is required" });
     }
-    const identity = await verifyFirebaseToken(req.body.idToken);
-    if (!identity.email) return res.status(400).json({ message: "Google account must provide an email address" });
-    if (!identity.email_verified) return res.status(403).json({ message: "Verify your Google email address before signing in" });
-    const email = identity.email.toLowerCase();
-    const isAdmin = adminEmails().includes(email);
-    const set = { name: identity.name || email.split("@")[0], googleId: identity.uid };
-    if (isAdmin) set.role = "admin";
-    const setOnInsert = { avatar: identity.picture || "" };
+    const verifiedIdentity = identity || await verifyFirebaseToken(req.body.idToken);
+    if (!verifiedIdentity.email) return res.status(400).json({ message: "Google account must provide an email address" });
+    if (!verifiedIdentity.email_verified) return res.status(403).json({ message: "Verify your Google email address before signing in" });
+    const email = verifiedIdentity.email.toLowerCase();
+    const isAdmin = !useTestMock && adminEmails().includes(email);
+    const set = { name: verifiedIdentity.name || email.split("@")[0], googleId: verifiedIdentity.uid };
+    if (useTestMock) set.role = "user";
+    else if (isAdmin) set.role = "admin";
+    const setOnInsert = { avatar: verifiedIdentity.picture || "" };
     if (!isAdmin) setOnInsert.role = "user";
     const user = await User.findOneAndUpdate(
       { email },
