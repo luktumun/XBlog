@@ -35,8 +35,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .text-button { color: var(--ink); background: transparent; border: 0; cursor: pointer; font-size: 13px; padding: 8px; }
 .avatar-link, .author-avatar { width: 35px; height: 35px; background: #e9eee5; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; color: var(--blue); font-size: 13px; font-weight: 700; flex-shrink: 0; }
 .avatar-link img, .author-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.button { display: inline-flex; justify-content: center; align-items: center; gap: 10px; background: var(--green); color: white; border: 1px solid var(--green); border-radius: 4px; padding: 13px 20px; min-height: 45px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, transform .15s; }
-.button:hover { background: var(--green-dark); border-color: var(--green-dark); transform: translateY(-1px); }
+.button { display: inline-flex; justify-content: center; align-items: center; gap: 10px; background: var(--blue); color: white; border: 1px solid var(--blue); border-radius: 4px; padding: 13px 20px; min-height: 45px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, transform .15s; }
+.button:hover { background: var(--blue-dark); border-color: var(--blue-dark); transform: translateY(-1px); }
 .button:disabled { cursor: wait; opacity: .7; transform: none; }
 .button-small { min-height: 38px; padding: 9px 15px; font-size: 12px; }
 .button-outline { background: transparent; color: var(--ink); border-color: #d7d9d2; }
