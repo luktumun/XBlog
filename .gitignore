@@ -4,3 +4,5 @@ dist/
 .env.*
 !.env.example
 coverage/
+assessment/cypress/screenshots/
+assessment/cypress/videos/

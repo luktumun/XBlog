@@ -7,6 +7,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [transitioning, setTransitioning] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem("xblog-token");
@@ -32,6 +33,9 @@ export function AuthProvider({ children }) {
     localStorage.setItem("xblog-token", credentials.token);
     const currentUser = { ...credentials.user, id: credentials.user.id || credentials.user._id };
     setUser(currentUser);
+    setTransitioning(true);
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    setTransitioning(false);
     return currentUser;
   }, []);
   const refreshUser = useCallback(async () => {
@@ -46,10 +50,11 @@ export function AuthProvider({ children }) {
   const value = useMemo(() => ({
     user,
     loading,
+    transitioning,
     acceptSession,
     refreshUser,
     logout
-  }), [user, loading, acceptSession, refreshUser, logout]);
+  }), [user, loading, transitioning, acceptSession, refreshUser, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

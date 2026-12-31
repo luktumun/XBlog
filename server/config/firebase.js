@@ -3,9 +3,12 @@ import { getAuth } from "firebase-admin/auth";
 import { readFileSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isGoogleAuthTestMockEnabled } from "../utils/googleTestAuth.js";
 
 let firebaseAuth;
-const serviceAccountValue = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
+const serviceAccountValue = isGoogleAuthTestMockEnabled()
+  ? ""
+  : process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
 
 if (serviceAccountValue) {
   let credentials;
